@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>追番</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1115; color: #e8eaf0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; }
+  header { padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(135deg, #1b1f2e, #141824); border-bottom: 1px solid #262b3a; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 22px; letter-spacing: 2px; }
+  header p { font-size: 12px; color: #8b93a7; margin-top: 4px; }
+  nav { display: flex; gap: 8px; padding: 12px 16px 0; }
+  nav button { flex: 1; padding: 10px; border: 1px solid #2a3040; background: #171b26; color: #aab2c5; border-radius: 10px; font-size: 15px; }
+  nav button.on { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  main { padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .day { font-size: 13px; color: #8b93a7; margin: 16px 0 8px; }
+  .day.today { color: #7aa2ff; }
+  .card { background: #171b26; border: 1px solid #262b3a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card .meta { font-size: 13px; color: #8b93a7; line-height: 1.7; }
+  .card .meta b { color: #cfd6e4; }
+  .row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .stepper { display: flex; align-items: center; gap: 0; border: 1px solid #2a3040; border-radius: 9px; overflow: hidden; }
+  .stepper button { width: 38px; height: 34px; background: #20242f; color: #fff; border: 0; font-size: 18px; }
+  .stepper span { min-width: 74px; text-align: center; font-size: 14px; }
+  .bar { height: 6px; background: #262b3a; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #3b5bdb; border-radius: 3px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .links a { font-size: 13px; color: #7aa2ff; text-decoration: none; border: 1px solid #2a3040; padding: 6px 10px; border-radius: 8px; }
+  .links a:active { background: #20242f; }
+  .mini { font-size: 13px; color: #8b93a7; background: none; border: 1px solid #2a3040; border-radius: 8px; padding: 7px 12px; }
+  .searchbox { display: flex; gap: 8px; margin-bottom: 12px; }
+  .searchbox input { flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid #2a3040; background: #171b26; color: #fff; font-size: 15px; }
+  .searchbox button { padding: 0 18px; border-radius: 10px; border: 0; background: #3b5bdb; color: #fff; font-size: 15px; }
+  .result { display: flex; gap: 12px; background: #171b26; border: 1px solid #262b3a; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .result img { width: 64px; height: 88px; object-fit: cover; border-radius: 8px; background: #262b3a; }
+  .result h3 { font-size: 16px; margin-bottom: 4px; }
+  .result p { font-size: 13px; color: #8b93a7; line-height: 1.6; }
+  .result .add { margin-top: 8px; font-size: 13px; color: #fff; background: #3b5bdb; border: 0; border-radius: 8px; padding: 7px 14px; }
+  .hint { font-size: 13px; color: #8b93a7; line-height: 1.8; padding: 8px 2px; }
+  .hint a { color: #7aa2ff; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: flex-end; z-index: 20; }
+  .modal.open { display: flex; }
+  .sheet { background: #171b26; border-radius: 18px 18px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 82vh; overflow-y: auto; width: 100%; }
+  .sheet h2 { font-size: 19px; margin-bottom: 8px; }
+  .sheet p { font-size: 14px; color: #aab2c5; line-height: 1.8; }
+  .sheet .close { margin-top: 14px; width: 100%; padding: 12px; border-radius: 10px; border: 0; background: #2a3040; color: #fff; font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>追番</h1>
+  <p id="todayLine"></p>
+</header>
+<nav>
+  <button id="tabMine" class="on" onclick="showTab('mine')">我的追番</button>
+  <button id="tabFind" onclick="showTab('find')">发现</button>
+</nav>
+<main>
+  <section id="viewMine"></section>
+  <section id="viewFind" style="display:none">
+    <div class="searchbox">
+      <input id="q" type="search" placeholder="搜番名，如：凡人修仙传" onkeydown="if(event.key==='Enter')doSearch()">
+      <button onclick="doSearch()">搜索</button>
+    </div>
+    <div id="results"></div>
+    <p class="hint">数据来源：Bangumi（bgm.tv，国漫最全的公开数据库）为主，搜不到时自动用 Jikan（MyAnimeList）补充。观看请走正版平台，本 App 不提供任何片源。</p>
+  </section>
+</main>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="sheet"></div>
+</div>
+<script>
+var WEEKDAY = ['周日','周一','周二','周三','周四','周五','周六'];
+var DEFAULTS = [
+  {title:'吞噬星空', wd:1, latest:'第252集', latestNum:252, note:'腾讯视频'},
+  {title:'一斩苍穹', wd:2, latest:'第20集', latestNum:20, note:'优酷'},
+  {title:'灵境行者', wd:3, latest:'第15集', latestNum:15, note:''},
+  {title:'逆天邪神', wd:4, latest:'第66集', latestNum:66, note:''},
+  {title:'东大高武学院', wd:4, latest:'第21集', latestNum:21, note:''},
+  {title:'沧元图', wd:5, latest:'第106集', latestNum:106, note:'优酷'},
+  {title:'大主宰年番', wd:5, latest:'第102集', latestNum:102, note:'腾讯视频'},
+  {title:'凡人修仙传', wd:6, latest:'第203集', latestNum:203, note:'哔哩哔哩'},
+  {title:'光阴之外', wd:6, latest:'第51集', latestNum:51, note:''},
+  {title:'择日飞升', wd:6, latest:'第23集', latestNum:23, note:''},
+  {title:'牧神记', wd:0, latest:'第111集', latestNum:111, note:'腾讯视频'},
+  {title:'武动乾坤', wd:0, latest:'第七季第4集', latestNum:4, note:'优酷'}
+];
+var STORE_KEY = 'zhuifan:v1';
+function loadStore(){
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {progress:{}, custom:[]}; }
+  catch(e){ return {progress:{}, custom:[]}; }
+}
+function saveStore(s){ try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch(e){} }
+var store = loadStore();
+function allAnime(){
+  var list = DEFAULTS.map(function(d){ return {title:d.title, wd:d.wd, latest:d.latest, latestNum:d.latestNum, note:d.note}; });
+  store.custom.forEach(function(c){ list.push(c); });
+  return list;
+}
+function platformLinks(title){
+  var q = encodeURIComponent(title);
+  return '<div class="links">' +
+    '<a href="https://search.bilibili.com/all?keyword=' + q + '" target="_blank" rel="noopener">哔哩哔哩</a>' +
+    '<a href="https://v.qq.com/x/search/?q=' + q + '" target="_blank" rel="noopener">腾讯视频</a>' +
+    '<a href="https://so.youku.com/search_video/q_' + q + '" target="_blank" rel="noopener">优酷</a>' +
+    '<a href="https://so.iqiyi.com/so/q_' + q + '" target="_blank" rel="noopener">爱奇艺</a>' +
+    '</div>';
+}
+function renderMine(){
+  var today = new Date().getDay();
+  document.getElementById('todayLine').textContent =
+    '今天 ' + new Date().toLocaleDateString('zh-CN', {month:'long', day:'numeric'}) + ' ' + WEEKDAY[today] + ' · 共 ' + allAnime().length + ' 部在追';
+  var order = [1,2,3,4,5,6,0];
+  var html = '';
+  order.forEach(function(wd){
+    var items = allAnime().filter(function(a){ return a.wd === wd; });
+    if(!items.length) return;
+    html += '<div class="day' + (wd === today ? ' today' : '') + '">' + WEEKDAY[wd] + (wd === today ? ' · 今天' : '') + '</div>';
+    items.forEach(function(a){
+      var watched = store.progress[a.title] || 0;
+      var pct = a.latestNum ? Math.min(100, Math.round(watched / a.latestNum * 100)) : 0;
+      html += '<div class="card"><h3>' + esc(a.title) + '</h3>' +
+        '<div class="meta">最新 <b>' + esc(a.latest) + '</b>' + (a.note ? ' · ' + esc(a.note) : '') + '</div>' +
+        '<div class="row"><div class="stepper">' +
+        '<button onclick="bump(\'' + escQ(a.title) + '\',-1)">−</button>' +
+        '<span>已看 ' + watched + ' 集</span>' +
+        '<button onclick="bump(\'' + escQ(a.title) + '\',1)">＋</button>' +
+        '</div>' +
+        '<button class="mini" onclick="checkUpdate(\'' + escQ(a.title) + '\', this)">检查更新</button></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        platformLinks(a.title) + '</div>';
+    });
+  });
+  document.getElementById('viewMine').innerHTML = html;
+}
+function bump(title, d){
+  var v = (store.progress[title] || 0) + d;
+  if(v < 0) v = 0;
+  store.progress[title] = v;
+  saveStore(store);
+  renderMine();
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escQ(s){ return String(s).replace(/'/g,"\\'"); }
+function showTab(t){
+  document.getElementById('tabMine').className = t === 'mine' ? 'on' : '';
+  document.getElementById('tabFind').className = t === 'find' ? 'on' : '';
+  document.getElementById('viewMine').style.display = t === 'mine' ? '' : 'none';
+  document.getElementById('viewFind').style.display = t === 'find' ? '' : 'none';
+}
+function doSearch(){
+  var q = document.getElementById('q').value.trim();
+  if(!q) return;
+  var box = document.getElementById('results');
+  box.innerHTML = '<p class="hint">正在搜 Bangumi…</p>';
+  fetch('https://api.bgm.tv/search/subject/' + encodeURIComponent(q) + '?type=2&responseGroup=large&max_results=10', {headers:{'User-Agent':'zhuifan/1.0'}})
+    .then(function(r){ if(!r.ok) throw new Error('bangumi ' + r.status); return r.json(); })
+    .then(function(j){
+      var list = (j.list || []).map(function(s){
+        return {title: s.name_cn || s.name, sub: s.name, img: s.images ? s.images.common : '', eps: s.eps || 0, date: s.air_date || '', score: s.rating ? s.rating.score : 0, summary: s.summary || '', url: 'https://bgm.tv/subject/' + s.id, wd: s.air_weekday || 0};
+      });
+      if(!list.length) return searchJikan(q);
+      renderResults(list, 'Bangumi');
+    })
+    .catch(function(){ searchJikan(q); });
+}
+function searchJikan(q){
+  var box = document.getElementById('results');
+  box.innerHTML = '<p class="hint">Bangumi 没连上，正在试 Jikan…</p>';
+  fetch('https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(q) + '&limit=10&sfw=true')
+    .then(function(r){ if(!r.ok) throw new Error('jikan ' + r.status); return r.json(); })
+    .then(function(j){
+      var list = (j.data || []).map(function(a){
+        return {title: a.title, sub: a.title_japanese || '', img: a.images.jpg.image_url, eps: a.episodes || 0, date: (a.aired && a.aired.from) ? a.aired.from.slice(0,10) : '', score: a.score || 0, summary: a.synopsis || '', url: a.url, wd: 0};
+      });
+      if(!list.length){ box.innerHTML = '<p class="hint">没搜到，换个关键词试试。</p>'; return; }
+      renderResults(list, 'Jikan');
+    })
+    .catch(function(){ box.innerHTML = '<p class="hint">两个数据库都没连上，请检查网络后重试。</p>'; });
+}
+function renderResults(list, src){
+  var html = '<p class="hint">来源：' + src + '，共 ' + list.length + ' 条</p>';
+  list.forEach(function(a, i){
+    window.__res = window.__res || {};
+    window.__res[i] = a;
+    html += '<div class="result" onclick="openDetail(' + i + ')">' +
+      (a.img ? '<img src="' + a.img + '" alt="">' : '') +
+      '<div><h3>' + esc(a.title) + '</h3><p>' + esc(a.sub || '') +
+      (a.eps ? '<br>共 ' + a.eps + ' 集' : '') + (a.date ? ' · ' + esc(a.date) : '') +
+      (a.score ? ' · 评分 ' + a.score : '') + '</p>' +
+      '<button class="add" onclick="event.stopPropagation();addAnime(' + i + ')">＋ 加入追番</button></div></div>';
+  });
+  document.getElementById('results').innerHTML = html;
+}
+function openDetail(i){
+  var a = window.__res[i];
+  document.getElementById('sheet').innerHTML =
+    '<h2>' + esc(a.title) + '</h2>' +
+    '<p>' + esc(a.sub || '') + '</p>' +
+    '<p style="margin-top:8px">' + esc(a.summary || '暂无简介') + '</p>' +
+    '<p style="margin-top:8px">集数：' + (a.eps || '未知') + '　开播：' + esc(a.date || '未知') + '　评分：' + (a.score || '未知') + '</p>' +
+    '<p style="margin-top:8px"><a href="' + a.url + '" target="_blank" rel="noopener" style="color:#7aa2ff">在 ' + (a.url.indexOf('bgm.tv') >= 0 ? 'Bangumi' : 'MyAnimeList') + ' 上查看 →</a></p>' +
+    platformLinks(a.title) +
+    '<button class="close" onclick="addAnime(' + i + ');closeModal()">＋ 加入追番</button>' +
+    '<button class="close" onclick="closeModal()">关闭</button>';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+function addAnime(i){
+  var a = window.__res[i];
+  if(!a) return;
+  var exists = allAnime().some(function(x){ return x.title === a.title; });
+  if(exists){ alert('已经在追番列表里了'); return; }
+  store.custom.push({title: a.title, wd: a.wd || 0, latest: a.eps ? ('共' + a.eps + '集') : '未知', latestNum: a.eps || 0, note: ''});
+  saveStore(store);
+  renderMine();
+  alert('已加入追番');
+}
+function checkUpdate(title, btn){
+  btn.textContent = '查询中…';
+  btn.disabled = true;
+  fetch('https://api.bgm.tv/search/subject/' + encodeURIComponent(title) + '?type=2&responseGroup=small&max_results=1', {headers:{'User-Agent':'zhuifan/1.0'}})
+    .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+    .then(function(j){
+      var s = (j.list || [])[0];
+      if(!s) throw new Error();
+      return fetch('https://api.bgm.tv/v0/subjects/' + s.id, {headers:{'User-Agent':'zhuifan/1.0'}}).then(function(r){ return r.json(); });
+    })
+    .then(function(s){
+      var eps = s.eps || 0;
+      btn.textContent = eps ? ('Bangumi 共 ' + eps + ' 集') : '未查到集数';
+      setTimeout(function(){ btn.textContent = '检查更新'; btn.disabled = false; }, 4000);
+    })
+    .catch(function(){
+      btn.textContent = '没查到，稍后再试';
+      setTimeout(function(){ btn.textContent = '检查更新'; btn.disabled = false; }, 4000);
+    });
+}
+renderMine();
+</script>
+</body>
+</html>
