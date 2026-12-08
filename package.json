@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/core":"^7.4.0","@capacitor/ios":"^7.4.0"},"description":"追番 - 合法片源动漫追番 App（Capacitor 壳，内嵌 www/ 单页应用）","devDependencies":{"@capacitor/cli":"^7.4.0"},"name":"zhuifan","private":true,"scripts":{"sync":"npx cap sync ios"},"version":"1.0.0"}
